@@ -158,12 +158,13 @@ footer.site-foot { margin-top: 8px; padding-top: 12px; border-top: 1px solid var
 
 <div class="wrap">
   <header class="site">
-    <a class="brand" href="#top">
+    <a class="brand" href="#about">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L21 10l-5.2 4 1.8 6.6L12 16.9 6.4 20.6 8.2 14 3 10l6.8-1.7z" fill="var(--accent)"/></svg>
       魔法のアトリエ
     </a>
     <nav class="nav" id="nav" aria-label="メニュー">
-      <a href="#top" data-r="top">ジェネレーター</a>
+      <a href="#about" data-r="about">このサイトについて</a>
+      <a href="#generator" data-r="generator">ジェネレーター</a>
       <a href="#makers" data-r="makers">メーカー</a>
       <a href="#guide" data-r="guide">使い方</a>
       <a href="#faq" data-r="faq">よくある質問</a>
@@ -172,12 +173,16 @@ footer.site-foot { margin-top: 8px; padding-top: 12px; border-top: 1px solid var
 
   <div id="gen" class="page">
     <div class="hero">
-      <h1>魔法少女ジェネレーター</h1>
+      <h1 id="genTitle">魔法少女ジェネレーター</h1>
       <p class="lead">ボタンを押すだけで、画像生成AI用のタグ形式プロンプトを作ります。</p>
     </div>
     
   
 
+  <div>
+    <p class="field-label">ジャンル</p>
+    <div class="seg" id="genreSeg" role="group" aria-label="ジャンル"></div>
+  </div>
   <div>
     <p class="field-label">作るもの</p>
     <div class="seg" id="modeSeg" role="group" aria-label="作るもの"></div>
@@ -225,6 +230,7 @@ footer.site-foot { margin-top: 8px; padding-top: 12px; border-top: 1px solid var
     <ul class="rows" id="rows"></ul>
   </div>
   <p class="foot">任意項目の「なし」は、他の単語と同じ確率で出ます。常に使いたくない項目はOFFにしてください。</p>
+  <p class="note">画像生成サイトによっては、組み合わせによりセンシティブ判定されることがあります。その場合は、別の組み合わせで作り直してみてください。</p>
 
   </div>
 
@@ -243,9 +249,9 @@ footer.site-foot { margin-top: 8px; padding-top: 12px; border-top: 1px solid var
 </div>
 
 <script>
-/* ---------- データ: [日本語, タグ] ---------- */
+/* ---------- データ: [日本語, タグ] / c=共通, f=女の子, m=男の子, only=その性別でだけ使う ---------- */
 const NONE = ["なし", null];
-const DATA = {
+const DATA_MG = {
   hair: { label: "髪型", req: true,
     c: [["ショート","short hair"],["ミディアム","medium hair"],["ロング","long hair"],["ウェーブ","wavy hair"],["三つ編み","braid"],["ハーフアップ","half updo"],["外ハネ","flipped hair"],["アシンメトリー","asymmetrical hair"],["ポニーテール","ponytail"]],
     f: [["ツインテール","twintails"],["サイドテール","side ponytail"],["お団子","hair bun"],["ツインお団子","double bun"],["姫カット","hime cut"],["縦ロール","drill hair"],["ふんわりボブ","fluffy bob"],["ぱっつん前髪","blunt bangs"],["編み込みハーフアップ","braided half updo"]],
@@ -293,73 +299,135 @@ const DATA = {
   bg: { label: "背景", req: false, standingOff: true,
     c: [["星空","starry sky"],["月夜","moonlit night"],["夕焼け空","sunset sky"],["花畑","flower field"],["桜","cherry blossoms"],["廃城","ruined castle"],["魔法陣","magic circle"],["森","forest"],["街並み","city skyline"],["雪原","snowy field"],["海辺","ocean shore"],["時計塔","clock tower"],["光の粒","glowing particles"],["ステンドグラス","stained glass"]] }
 };
-const ORDER = ["hair","hairColor","eyes","top","bottom","shoes","socks","gloves","sleeve","hairAcc","acc","motif","scheme","item","pose","bg"];
-const FULL_ONLY = ["hair","hairColor","eyes","pose","bg"];
+const DATA_PR = {
+  hairColor: { label: "髪色", req: true,
+    c: [["プラチナブロンド","platinum blonde hair"],["ゴールデンブロンド","golden blonde hair"],["ストロベリーブロンド","strawberry blonde hair"],["ライトブラウン","light brown hair"],["チェスナットブラウン","chestnut brown hair"],["黒","black hair"],["銀","silver hair"],["白","white hair"],["ピンク","pink hair"],["ラベンダー","lavender hair"],["水色","light blue hair"],["ネイビー","navy hair"],["赤","red hair"],["バーガンディ","burgundy hair"],["ミントグリーン","mint green hair"]] },
+  hair: { label: "髪型", req: true,
+    c: [["ローポニーテール","low ponytail"],["ハーフアップ","half updo"]],
+    f: [["ロングストレート","long straight hair"],["ロングウェーブ","long wavy hair"],["ツインの三つ編み","twin braids"],["サイドの三つ編み","side braid"],["クラウンブレイド","crown braid"],["ハイポニーテール","high ponytail"],["お団子","hair bun"],["縦ロール","ringlets"],["ボブ","bob cut"]],
+    m: [["ショート","short hair"],["後ろに流した髪","swept-back hair"],["横分け","side-parted hair"],["ウェーブショート","wavy short hair"],["カーリーヘア","curly hair"],["ミディアム","medium hair"],["三つ編みポニーテール","braided ponytail"]] },
+  eyes: { label: "目の色", req: true,
+    c: [["青","blue eyes"],["水色","light blue eyes"],["緑","green eyes"],["エメラルド","emerald eyes"],["琥珀","amber eyes"],["金","golden eyes"],["紫","violet eyes"],["ピンク","pink eyes"],["赤","red eyes"],["ルビー","ruby eyes"],["ティール","teal eyes"],["グレー","gray eyes"]] },
+  headwear: { label: "ティアラ・王冠", req: true,
+    c: [["サークレット","circlet"],["小さな王冠","small crown"],["ミニハット","mini top hat"]],
+    f: [["ティアラ","tiara"],["花冠","flower crown"],["宝石のヘアピン","jeweled hairpin"],["ベール","veil"],["ヘアコーム","hair comb"],["パールのカチューシャ","pearl headband"]],
+    m: [["王冠","crown"],["月桂冠","laurel wreath"]] },
+  dress: { label: "ドレス・上着", lab: { f: "ドレス", m: "上着" }, req: true,
+    f: [["ボールガウン","ball gown"],["Aラインガウン","A-line gown"],["プリンセスラインガウン","princess line gown"],["マーメイドガウン","mermaid gown"],["エンパイアガウン","empire waist gown"],["ティアードガウン","tiered gown"],["ハイローガウン","high-low gown"],["トランペットガウン","trumpet gown"],["膝丈のプリンセスドレス","knee-length princess dress"],["オーバースカート付きショートドレス","short flared dress with overskirt"],["アシンメトリーヘムのドレス","asymmetrical hem dress"],["チュニックドレス+レギンス","tunic dress with leggings"],["ショートパンツ重ねの乗馬ドレス","riding dress with skirt over shorts"]],
+    m: [["軍服風ロイヤルコート","royal military coat"],["燕尾服","tailcoat"],["フロックコート","frock coat"],["肩章付きダブルジャケット","double-breasted jacket with epaulettes"],["式典用の制服","ceremonial uniform"],["ブロケードコート","brocade coat"],["ジャボ付きベスト","vest with jabot"],["マント付きロングコート","long coat with cape"]] },
+  bottom: { label: "ボトムス", req: true, only: "m",
+    m: [["テーラードトラウザーズ","tailored trousers"],["白いブリーチズ","white breeches"],["乗馬用ブリーチズ","riding breeches"],["サイドライン入りスリムパンツ","slim trousers with side stripe"],["プリーツトラウザーズ","pleated trousers"],["ワイドトラウザーズ","wide-leg trousers"],["ブリーチズ+ストッキング","knee-length breeches with stockings"],["ショートパンツ+ニーソックス","short pants with knee socks"]] },
+  skirt: { label: "スカートの特徴", req: false, only: "f",
+    f: [["重ねチュールのスカート","layered tulle skirt"],["フリルのスカート","ruffled skirt"],["プリーツスカート","pleated skirt"],["シフォンのふんわりスカート","flowing chiffon skirt"],["シアーなオーバーレイスカート","sheer overlay skirt"],["レース裾のスカート","lace trim skirt"],["刺繍入りスカート","embroidered skirt"],["サッシュ付きサテンスカート","satin skirt with sash"]] },
+  neckline: { label: "ネックライン", req: true, only: "f",
+    f: [["ハートネック","sweetheart neckline"],["スクエアネック","square neckline"],["ラウンドネック","round neckline"],["Vネック","V-neck"],["ボートネック","boat neck"],["オフショルダー","off-shoulder"],["ホルターネック","halter neck"],["ハイカラー","high collar"],["レースカラー","lace collar"],["フリルカラー","ruffled collar"]] },
+  sleeve: { label: "袖", req: true, only: "f",
+    f: [["パフスリーブ","puff sleeves"],["ロングスリーブ","long sleeves"],["ベルスリーブ","bell sleeves"],["ビショップスリーブ","bishop sleeves"],["レーススリーブ","lace sleeves"],["シアースリーブ","sheer sleeves"],["キャップスリーブ","cap sleeves"],["半袖","short sleeves"],["付け袖","detached sleeves"]] },
+  cape: { label: "ケープ・マント", req: false,
+    c: [["ショートケープ","short cape"],["ロングケープ","long cape"],["フード付きケープ","hooded cape"],["ショルダーケープ","shoulder cape"],["ベルベットケープ","velvet cape"],["シアーケープ","sheer cape"],["留め具付きクローク","cloak with clasp"],["ファー付きマント","mantle with fur trim"]] },
+  gloves: { label: "手袋", req: false,
+    c: [["白手袋","white gloves"],["ロング手袋","long gloves"],["ショート手袋","short gloves"],["レース手袋","lace gloves"],["サテン手袋","satin gloves"],["刺繍入り手袋","embroidered gloves"],["指なし手袋","fingerless gloves"]] },
+  necklace: { label: "ネックレス", req: false,
+    c: [["パールのネックレス","pearl necklace"],["宝石のペンダント","jeweled pendant"],["宝石付きチョーカー","gem choker"],["リボンのチョーカー","ribbon choker"],["カメオのネックレス","cameo necklace"],["ゴールドチェーン","gold chain necklace"],["ロケット","locket"],["紋章のペンダント","crest pendant"]] },
+  earrings: { label: "イヤリング", req: false, only: "f",
+    f: [["パールのイヤリング","pearl earrings"],["ドロップイヤリング","drop earrings"],["宝石のイヤリング","jeweled earrings"],["花のイヤリング","flower earrings"],["クリスタルのイヤリング","crystal earrings"],["タッセルのイヤリング","tassel earrings"]] },
+  acc: { label: "小物", req: false,
+    c: [["ブローチ","brooch"],["サッシュ","sash"],["ブレスレット","bracelet"],["イヤーカフ","ear cuff"],["パールのチェーン","pearl chain"],["リボン","ribbon"],["マントの留め具","cape clasp"]] },
+  shoes: { label: "靴", req: true,
+    c: [["アンクルブーツ","ankle boots"]],
+    f: [["ガラスの靴","glass slippers"],["バレエシューズ","ballet flats"],["メリージェーン","mary janes"],["リボンシューズ","ribbon shoes"],["ハイヒール","high heels"],["ロングブーツ","knee-high boots"],["編み上げブーツ","lace-up boots"]],
+    m: [["トールブーツ","tall boots"],["ローファー","loafers"],["コートシューズ","court shoes"],["バックルシューズ","buckle shoes"]] },
+  item: { label: "持ち物", req: false,
+    c: [["王笏","holding scepter"],["ランタン","holding lantern"],["本","holding book"],["レイピア","holding rapier"],["ブーケ","holding bouquet"]],
+    f: [["扇子","holding folding fan"],["日傘","holding parasol"]],
+    m: [["剣","holding sword"],["ステッキ","holding cane"]] },
+  scheme: { label: "メインカラー", req: true,
+    c: [["白×金","white and gold color scheme"],["ピンク×白","pink and white color scheme"],["水色×銀","light blue and silver color scheme"],["ラベンダー×白","lavender and white color scheme"],["赤×金","red and gold color scheme"],["エメラルド×金","emerald and gold color scheme"],["ネイビー×金","navy and gold color scheme"],["ローズピンク×クリーム","rose pink and cream color scheme"],["ミント×白","mint and white color scheme"],["黒×銀","black and silver color scheme"],["バーガンディ×金","burgundy and gold color scheme"],["空色×白","sky blue and white color scheme"]] },
+  world: { label: "世界観", req: true,
+    c: [["王道のおとぎ話","classic fairytale theme"],["花園","flower garden theme"],["海","ocean theme"],["森","forest theme"],["雪と氷","snow and ice theme"],["星月夜","starry night theme"],["月","moon theme"],["太陽","sun theme"],["紅葉","autumn leaves theme"],["蝶","butterfly motif"],["薔薇","rose motif"],["鳥","bird motif"],["ヴィクトリア調","Victorian style"],["中世の城","medieval castle theme"],["和風","Japanese style"],["中華風","Chinese style"],["アラビアン風","Arabian style"]] },
+  pose: { label: "ポーズ", req: false, standingOff: true,
+    c: [["立ち","standing"],["胸に手を当てる","hand on chest"],["振り返り","looking back"],["手を差し出す","hand extended"],["ダンス","dancing"],["玉座に座る","sitting on throne"]],
+    f: [["スカートをつまむ","holding skirt"]],
+    m: [["お辞儀","bowing"]] },
+  bg: { label: "背景", req: false, standingOff: true,
+    c: [["城の舞踏会場","castle ballroom"],["城の庭園","castle garden"],["玉座の間","throne room"],["薔薇園","rose garden"],["月夜のバルコニー","moonlit balcony"],["宮殿の廊下","palace corridor"],["噴水のある庭","fountain garden"],["星空","starry sky"],["夕焼け","sunset"]] }
+};
+const GENRES = {
+  mg: { name: "魔法少女", title: "魔法少女ジェネレーター", tagF: "1girl, magical girl", tagM: "1boy, magical boy", data: DATA_MG,
+        order: ["hair","hairColor","eyes","top","bottom","shoes","socks","gloves","sleeve","hairAcc","acc","motif","scheme","item","pose","bg"],
+        fullOnly: ["hair","hairColor","eyes","pose","bg"] },
+  pr: { name: "プリンセス", title: "プリンセスジェネレーター", tagF: "1girl, princess", tagM: "1boy, prince", data: DATA_PR,
+        order: ["hairColor","hair","eyes","headwear","dress","bottom","skirt","neckline","sleeve","cape","gloves","necklace","earrings","acc","shoes","item","scheme","world","pose","bg"],
+        fullOnly: ["hairColor","hair","eyes","pose","bg"] }
+};
 const NEGATIVE = "lowres, bad anatomy, bad hands, text, watermark, worst quality, blurry";
 const STANDING_TAGS = "standing, full body, simple background, white background";
 const QUALITY_TAGS = "masterpiece, best quality";
 
 /* ---------- 状態 ---------- */
 const state = {
-  mode: "full",                 // full | outfit
-  gender: { full: "auto", outfit: "f" },   // full: f/m/auto, outfit: f/m/u
-  resolved: "f",                // 全体モードで実際に使う性別
+  genre: "mg",
+  mode: "full",                          // full | outfit
+  gender: { full: "auto", outfit: "f" },  // f / m / auto
+  resolved: "f",                         // 実際に使う方向性
   standing: false,
   quality: false,
-  enabled: {},                  // 任意項目のON/OFF
-  locked: {},
-  values: {}
+  s: {}                                  // ジャンルごとの enabled / locked / values
 };
-ORDER.forEach(k => { state.enabled[k] = true; });
+Object.keys(GENRES).forEach(g => {
+  state.s[g] = { enabled: {}, locked: {}, values: {} };
+  GENRES[g].order.forEach(k => { state.s[g].enabled[k] = true; });
+});
 
 /* ---------- ロジック ---------- */
 const $ = id => document.getElementById(id);
-const inScope = k => state.mode === "full" || !FULL_ONLY.includes(k);
-const scopeKeys = () => ORDER.filter(inScope);
+const G = () => GENRES[state.genre];
+const DATA = () => G().data;
+const S = () => state.s[state.genre];
 const direction = () => state.resolved;
+const inScope = k => state.mode === "full" || !G().fullOnly.includes(k);
+const relevant = k => !DATA()[k].only || DATA()[k].only === direction();
+const scopeKeys = () => G().order.filter(k => inScope(k) && relevant(k));
+const labelOf = k => DATA()[k].lab ? DATA()[k].lab[direction()] : DATA()[k].label;
+function randomDir() { return Math.random() < 0.5 ? "f" : "m"; }
 function syncResolved() {
   const g = state.gender[state.mode];
-  if (g === "auto") { if (state.resolved !== "f" && state.resolved !== "m") state.resolved = Math.random() < 0.5 ? "f" : "m"; }
-  else state.resolved = g;
+  state.resolved = g === "auto" ? (state.resolved === "f" || state.resolved === "m" ? state.resolved : randomDir()) : g;
 }
-
 function poolFor(k) {
-  const d = DATA[k], dir = direction();
-  let list = d.c.slice();
-  if (dir === "f" && d.f) list = list.concat(d.f);
-  if (dir === "m" && d.m) list = list.concat(d.m);
-  if (!d.req) list.push(NONE);
+  const d = DATA()[k], dir = direction();
+  let list = (d.c || []).concat(d[dir] || []);
+  if (!d.req) list = list.concat([NONE]);
   return list;
 }
 const pick = list => list[Math.floor(Math.random() * list.length)];
 function valid(k) {
-  const v = state.values[k];
+  const v = S().values[k];
   if (!v) return false;
-  return poolFor(k).some(x => x[1] === v[1]);
+  return poolFor(k).some(x => x[0] === v[0] && x[1] === v[1]);
 }
-function rollKey(k) { state.values[k] = pick(poolFor(k)); }
-function fix() {
-  scopeKeys().forEach(k => { if (!valid(k)) rollKey(k); });
-}
+function rollKey(k) { S().values[k] = pick(poolFor(k)); }
+function fix() { scopeKeys().forEach(k => { if (!valid(k)) rollKey(k); }); }
 function rollAll() {
-  if (state.gender[state.mode] === "auto") state.resolved = Math.random() < 0.5 ? "f" : "m";
+  if (state.gender[state.mode] === "auto") state.resolved = randomDir();
   scopeKeys().forEach(k => {
-    if (state.locked[k] && valid(k)) return;
+    if (S().locked[k] && valid(k)) return;
     rollKey(k);
   });
 }
 function isActive(k) {
-  if (DATA[k].standingOff && state.standing) return false;
-  if (!DATA[k].req && !state.enabled[k]) return false;
+  const d = DATA()[k];
+  if (d.standingOff && state.standing) return false;
+  if (!d.req && !S().enabled[k]) return false;
   return true;
 }
 function buildPrompt() {
   const parts = [];
   if (state.quality) parts.push(QUALITY_TAGS);
-  if (state.mode === "full") parts.push(state.resolved === "f" ? "1girl, magical girl" : "1boy, magical boy");
+  if (state.mode === "full") parts.push(state.resolved === "f" ? G().tagF : G().tagM);
   scopeKeys().forEach(k => {
     if (!isActive(k)) return;
-    const v = state.values[k];
+    const v = S().values[k];
     if (v && v[1]) parts.push(v[1]);
   });
   if (state.mode === "full" && state.standing) parts.push(STANDING_TAGS);
@@ -367,6 +435,7 @@ function buildPrompt() {
 }
 
 /* ---------- 描画 ---------- */
+const GENRE_LIST = [["mg","魔法少女"],["pr","プリンセス"]];
 const MODES = [["full","キャラクター全体"],["outfit","衣装"]];
 const GENDERS = {
   full: [["f","女の子"],["m","男の子"],["auto","おまかせ"]],
@@ -383,14 +452,13 @@ function seg(el, items, current, onPick) {
   });
 }
 function renderControls() {
-  seg($("modeSeg"), MODES, state.mode, v => {
-    state.mode = v; syncResolved(); fix(); render();
-  });
+  $("genTitle").textContent = G().title;
+  seg($("genreSeg"), GENRE_LIST, state.genre, v => { state.genre = v; syncResolved(); fix(); render(); });
+  seg($("modeSeg"), MODES, state.mode, v => { state.mode = v; syncResolved(); fix(); render(); });
   $("genderLabel").textContent = state.mode === "full" ? "性別" : "衣装の方向性";
   seg($("genderSeg"), GENDERS[state.mode], state.gender[state.mode], v => {
     state.gender[state.mode] = v;
-    if (v === "auto") state.resolved = Math.random() < 0.5 ? "f" : "m";
-    else state.resolved = v;
+    state.resolved = v === "auto" ? randomDir() : v;
     fix(); render();
   });
   const sw = (id, on) => { const e = $(id); e.setAttribute("aria-pressed", String(on)); e.textContent = on ? "ON" : "OFF"; };
@@ -401,26 +469,26 @@ function renderControls() {
 function renderResult() {
   $("prompt").textContent = buildPrompt();
   $("neg").textContent = NEGATIVE;
-  const who = $("who");
-  if (state.mode === "full") who.textContent = state.resolved === "f" ? "今回:女の子" : "今回:男の子";
-  else who.textContent = state.resolved === "f" ? "今回:女の子向け" : "今回:男の子向け";
+  const f = state.resolved === "f";
+  $("who").textContent = state.mode === "full" ? (f ? "今回:女の子" : "今回:男の子") : (f ? "今回:女の子向け" : "今回:男の子向け");
 }
 function renderRows() {
   const ul = $("rows");
   ul.innerHTML = "";
+  const st = S();
   scopeKeys().forEach(k => {
-    const d = DATA[k], v = state.values[k] || NONE;
+    const d = DATA()[k], v = st.values[k] || NONE;
     const standingBlock = d.standingOff && state.standing;
-    const off = standingBlock || (!d.req && !state.enabled[k]);
+    const off = standingBlock || (!d.req && !st.enabled[k]);
     const li = document.createElement("li");
-    li.className = "row" + (state.locked[k] ? " locked" : "") + (off ? " off" : "");
+    li.className = "row" + (st.locked[k] ? " locked" : "") + (off ? " off" : "");
     let valText = v[0], tagText = v[1] || "";
     if (standingBlock) { valText = "立ち絵モード中は使いません"; tagText = ""; }
     else if (off) { valText = "OFF"; tagText = ""; }
     li.innerHTML =
       '<div class="info"><span class="cat"></span><span class="val"></span><code class="tag"></code></div>' +
       '<div class="acts"></div>';
-    li.querySelector(".cat").textContent = d.label;
+    li.querySelector(".cat").textContent = labelOf(k);
     li.querySelector(".val").textContent = valText;
     li.querySelector(".tag").textContent = tagText;
     const acts = li.querySelector(".acts");
@@ -428,21 +496,21 @@ function renderRows() {
       const t = document.createElement("button");
       t.type = "button"; t.className = "mini on";
       t.dataset.act = "toggle"; t.dataset.key = k;
-      t.setAttribute("aria-pressed", String(state.enabled[k]));
-      t.setAttribute("aria-label", d.label + "を使う");
-      t.textContent = state.enabled[k] ? "ON" : "OFF";
+      t.setAttribute("aria-pressed", String(st.enabled[k]));
+      t.setAttribute("aria-label", labelOf(k) + "を使う");
+      t.textContent = st.enabled[k] ? "ON" : "OFF";
       t.disabled = standingBlock;
       acts.appendChild(t);
     }
     const r = document.createElement("button");
     r.type = "button"; r.className = "mini"; r.dataset.act = "reroll"; r.dataset.key = k;
-    r.setAttribute("aria-label", d.label + "を振り直す");
-    r.textContent = "↻"; r.disabled = off || !!state.locked[k];
+    r.setAttribute("aria-label", labelOf(k) + "を振り直す");
+    r.textContent = "↻"; r.disabled = off || !!st.locked[k];
     acts.appendChild(r);
     const l = document.createElement("button");
     l.type = "button"; l.className = "mini"; l.dataset.act = "lock"; l.dataset.key = k;
-    l.setAttribute("aria-pressed", String(!!state.locked[k]));
-    l.setAttribute("aria-label", d.label + "を固定する");
+    l.setAttribute("aria-pressed", String(!!st.locked[k]));
+    l.setAttribute("aria-label", labelOf(k) + "を固定する");
     l.textContent = "固定"; l.disabled = off;
     acts.appendChild(l);
     ul.appendChild(li);
@@ -480,13 +548,12 @@ $("qualitySw").addEventListener("click", () => { state.quality = !state.quality;
 $("rows").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]");
   if (!b || b.disabled) return;
-  const k = b.dataset.key, act = b.dataset.act;
-  if (act === "lock") state.locked[k] = !state.locked[k];
-  if (act === "toggle") state.enabled[k] = !state.enabled[k];
+  const k = b.dataset.key, act = b.dataset.act, st = S();
+  if (act === "lock") st.locked[k] = !st.locked[k];
+  if (act === "toggle") st.enabled[k] = !st.enabled[k];
   if (act === "reroll") rollKey(k);
   render();
 });
-
 
 
 /* ---------- メーカー一覧 ---------- */
@@ -550,6 +617,24 @@ const CHATGPT = '<a class="link" href="https://chatgpt.com/" target="_blank" rel
 const PIXAI = '<a class="link" href="https://pixai.art/" target="_blank" rel="noopener">PixAI</a>';
 
 /* ---------- ページ ---------- */
+function viewAbout() {
+  return '<h1>このサイトについて</h1>' +
+    '<p>魔法のアトリエは、魔法少女やプリンセスなど、いろいろなキャラクターを作って遊ぶための道具を集めたサイトです。作ったプロンプトや設定を、画像生成サイトやChatGPTに渡して、イラストや設定を作ってもらいます。</p>' +
+    '<h2>2つの遊び方</h2>' +
+    '<div class="cards">' +
+    '<a class="mcard" href="#generator"><span class="mname">ジェネレーター</span><span class="mdesc">ボタンを押すだけで、髪型や衣装などをランダムに組み合わせて、画像生成AI用のタグ形式プロンプトを作ります。</span></a>' +
+    '<a class="mcard" href="#makers"><span class="mname">メーカー</span><span class="mdesc">キャラクターの画像とプロフィールを、指示文と一緒にChatGPTへ送ると、設定とプロンプトができます。</span></a>' +
+    '</div>' +
+    '<h2>いまあるもの</h2>' +
+    '<dl class="kv"><dt>ジェネレーター</dt><dd>魔法少女、プリンセス(どちらも、キャラクター全体と衣装の2種類)</dd>' +
+    '<dt>メーカー</dt><dd>キャラクター分析シート、魔法少女・魔法少年、変身アイテム、魔法のステッキ、パートナーマスコット、ライバル、闇堕ち、シンボル</dd></dl>' +
+    '<p>ジャンルやメーカーは、今後増えることがあります。</p>' +
+    '<h2>知っておいてほしいこと</h2>' +
+    '<p class="note">このサイトの中でAIは動いていません。ジェネレーターは、ブラウザの中でランダムに単語を組み合わせているだけです。メーカーは、指示文を表示しているだけで、実際に作るのはChatGPTです。</p>' +
+    '<p class="note">画像生成サイトによっては、組み合わせによりセンシティブ判定されることがあります。その場合は、別の組み合わせで作り直してみてください。</p>' +
+    '<p class="note">自分で作ったキャラクターや、自分自身を想定しています。既存の作品のキャラクターや、他の人のキャラクターは、権利や利用条件に注意してください。</p>' +
+    '<p>くわしい手順は、<a class="link" href="#guide">使い方</a>を見てください。</p>';
+}
 function viewMakers() {
   return '<h1>メーカー</h1>' +
     '<p>キャラクターの画像とプロフィールをもとに、設定とプロンプトを作ります。まずは「キャラクター分析シート」から始めるのがおすすめです。</p>' +
@@ -559,7 +644,8 @@ function viewGuide() {
   return '<h1>使い方</h1>' +
     '<h2>ジェネレーターで遊ぶ</h2>' +
     '<ol class="steps">' +
-    '<li><span>トップの「ガチャを回す」を押すと、髪型や衣装などがランダムに決まります。</span></li>' +
+    '<li><span>ジェネレーターのページで、ジャンル(魔法少女・プリンセス)と、作るもの(キャラクター全体・衣装)を選びます。</span></li>' +
+    '<li><span>「ガチャを回す」を押すと、髪型や衣装などがランダムに決まります。</span></li>' +
     '<li><span>気に入った項目は「固定」、使わない項目は「OFF」にして、もう一度回します。</span></li>' +
     '<li><span>「コピー」を押して、' + PIXAI + 'などの画像生成サイトのプロンプト欄に貼り付けます。</span></li>' +
     '</ol>' +
@@ -587,6 +673,7 @@ const FAQ = [
   ["結果が毎回変わります。", "AIの出力は、同じ入力でも毎回変わります。気に入るまでやり直したり、ChatGPTに「ここだけ直して」と伝えたりしてください。ジェネレーターは「固定」を使うと、気に入った項目を残したまま回せます。"],
   ["プロンプトが思った絵にならないときは?", "画像生成サイトやモデルによって、タグの効き方は違います。タグを数個減らす、順番を入れ替える、気に入った画風のタグを足す、などを試してください。画風や品質のタグは、あえて入れていません。"],
   ["ネガティブプロンプトとは何ですか?", "「出てほしくないもの」を指定する欄です。対応している画像生成サイトでは、そこに貼ってください。欄がないサービスでは、貼らなくて構いません。"],
+  ["画像生成サイトで、センシティブと判定されました。", "判定は、それぞれの画像生成サイトの基準で行われるため、こちらでは防げません。別の組み合わせで作り直したり、衣装や小物など該当しそうな項目をOFFにしたりして、試してください。"],
   ["文章形式のプロンプトも作れますか?", "今は、タグ形式のみです。文章で指定するサービスを使うときは、ChatGPTにタグを貼って、「自然な文章に言い換えて」と頼むと使えます。"]
 ];
 function viewFaq() {
@@ -632,17 +719,18 @@ async function wireMaker(m) {
 }
 
 /* ---------- ルーター ---------- */
-function currentRoute() { return (location.hash || "#top").slice(1) || "top"; }
+function currentRoute() { const r = (location.hash || "#about").slice(1) || "about"; return r === "top" ? "generator" : r; }
 function route() {
   const r = currentRoute();
-  const isTop = r === "top";
+  const isTop = r === "generator";
   $("gen").classList.toggle("hide", !isTop);
   $("teaser").classList.toggle("hide", !isTop);
   const view = $("view");
   view.classList.toggle("hide", isTop);
   let navKey = r;
   if (!isTop) {
-    if (r === "makers") view.innerHTML = viewMakers();
+    if (r === "about") view.innerHTML = viewAbout();
+    else if (r === "makers") view.innerHTML = viewMakers();
     else if (r === "guide") view.innerHTML = viewGuide();
     else if (r === "faq") view.innerHTML = viewFaq();
     else if (r.indexOf("maker-") === 0 && byId(r.slice(6))) {
@@ -650,7 +738,7 @@ function route() {
       view.innerHTML = viewMaker(m);
       wireMaker(m);
       navKey = "makers";
-    } else { location.hash = "#top"; return; }
+    } else { location.hash = "#about"; return; }
   }
   document.querySelectorAll("#nav a").forEach(a => {
     if (a.dataset.r === navKey) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
