@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>魔法のアトリエ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow column, result card first, gacha button right under it, per-category rows below. */
+:root {
+  --bg: #faf7fc;
+  --surface: #ffffff;
+  --ink: #2a2340;
+  --muted: #6c6485;
+  --line: #e6dff0;
+  --accent: #d6336c;
+  --accent-ink: #ffffff;
+  --accent-soft: #fde7f0;
+  --teal: #178a82;
+  --teal-soft: #dff4f1;
+  --font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17131f;
+    --surface: #211b2e;
+    --ink: #f1ecfa;
+    --muted: #a89fc0;
+    --line: #373048;
+    --accent: #ff7aa9;
+    --accent-ink: #2a0f1c;
+    --accent-soft: #3b2132;
+    --teal: #5fd3c8;
+    --teal-soft: #1d3a3a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17131f;
+  --surface: #211b2e;
+  --ink: #f1ecfa;
+  --muted: #a89fc0;
+  --line: #373048;
+  --accent: #ff7aa9;
+  --accent-ink: #2a0f1c;
+  --accent-soft: #3b2132;
+  --teal: #5fd3c8;
+  --teal-soft: #1d3a3a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 680px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-direction: column; gap: 4px; }
+h1 { font-family: var(--font-display); font-size: 24px; line-height: 1.3; margin: 0; text-wrap: balance; display: flex; align-items: center; gap: 8px; }
+h1 svg { flex: none; }
+.lead { margin: 0; color: var(--muted); font-size: 13px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.seg button { flex: 1; min-width: 0; border: 0; background: transparent; padding: 9px 6px; border-radius: 10px; font-weight: 500; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.field-label { font-size: 12px; color: var(--muted); margin: 0 0 6px 2px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-head h2 { font-family: var(--font-display); font-size: 15px; margin: 0; }
+.who { font-size: 12px; color: var(--teal); background: var(--teal-soft); padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.prompt { margin: 0; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.7; word-break: break-word; user-select: all; -webkit-user-select: all; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 9px 14px; font-weight: 500; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.btn.big { width: 100%; padding: 14px; font-size: 17px; font-family: var(--font-display); border-radius: 16px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.copied { font-size: 12px; color: var(--teal); min-height: 1.4em; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+summary { cursor: pointer; font-weight: 500; font-size: 14px; }
+details .prompt { margin-top: 10px; }
+details .actions { margin-top: 10px; }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.opt b { display: block; font-size: 14px; }
+.opt small { color: var(--muted); font-size: 12px; }
+.switch { flex: none; min-width: 64px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.switch[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: var(--accent-ink); }
+:root[data-theme="dark"] .switch[aria-pressed="true"] { color: #0e2422; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .switch[aria-pressed="true"] { color: #0e2422; } }
+.rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.row.locked { border-color: var(--accent); background: var(--accent-soft); }
+.row.off .val, .row.off .tag { color: var(--muted); }
+.info { min-width: 0; display: flex; flex-direction: column; }
+.cat { font-size: 12px; color: var(--muted); }
+.val { font-weight: 700; font-size: 15px; }
+.tag { font-family: var(--font-mono); font-size: 12px; color: var(--muted); word-break: break-word; }
+.acts { display: flex; gap: 6px; flex: none; align-items: center; }
+.mini { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 6px 10px; font-size: 13px; min-width: 40px; }
+.mini[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.mini.on[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); }
+.mini:disabled { opacity: 0.4; cursor: default; }
+.foot { font-size: 12px; color: var(--muted); margin: 0; }
+@media (max-width: 420px) {
+  .row { flex-direction: column; align-items: stretch; }
+  .acts { justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.site { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 6px; }
+.nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.nav a { text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 500; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.nav a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.nav a:focus-visible, .mcard:focus-visible, a.link:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.hero h1 { font-size: 26px; }
+.sec-title { font-family: var(--font-display); font-size: 18px; margin: 8px 0 0; }
+.sec-lead { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.cards { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+@media (min-width: 560px) { .cards { grid-template-columns: 1fr 1fr; } }
+.mcard { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.mcard:hover { border-color: var(--accent); }
+.mname { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.mdesc { font-size: 13px; color: var(--muted); }
+.badge { align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent); padding: 1px 8px; border-radius: 999px; }
+.page { display: flex; flex-direction: column; gap: 14px; }
+.page h1 { font-family: var(--font-display); font-size: 24px; line-height: 1.3; margin: 0; text-wrap: balance; }
+.page h2 { font-family: var(--font-display); font-size: 17px; margin: 6px 0 0; }
+.page p { margin: 0; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 8px; }
+.steps li { counter-increment: s; display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.steps li::before { content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: var(--accent-ink); font-weight: 700; font-size: 13px; display: grid; place-items: center; margin-top: 1px; }
+:root[data-theme="dark"] .steps li::before { color: #0e2422; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .steps li::before { color: #0e2422; } }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.note { background: var(--accent-soft); border-radius: 14px; padding: 10px 14px; font-size: 14px; }
+.instr { margin: 0; max-height: 280px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+a.link { color: var(--teal); }
+.faq details { margin-top: 8px; }
+.faq p { margin-top: 8px; font-size: 14px; }
+.back { font-size: 14px; }
+footer.site-foot { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.hide { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="site">
+    <a class="brand" href="#top">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L21 10l-5.2 4 1.8 6.6L12 16.9 6.4 20.6 8.2 14 3 10l6.8-1.7z" fill="var(--accent)"/></svg>
+      魔法のアトリエ
+    </a>
+    <nav class="nav" id="nav" aria-label="メニュー">
+      <a href="#top" data-r="top">ジェネレーター</a>
+      <a href="#makers" data-r="makers">メーカー</a>
+      <a href="#guide" data-r="guide">使い方</a>
+      <a href="#faq" data-r="faq">よくある質問</a>
+    </nav>
+  </header>
+
+  <div id="gen" class="page">
+    <div class="hero">
+      <h1>魔法少女ジェネレーター</h1>
+      <p class="lead">ボタンを押すだけで、画像生成AI用のタグ形式プロンプトを作ります。</p>
+    </div>
+    
+  
+
+  <div>
+    <p class="field-label">作るもの</p>
+    <div class="seg" id="modeSeg" role="group" aria-label="作るもの"></div>
+  </div>
+  <div>
+    <p class="field-label" id="genderLabel">性別</p>
+    <div class="seg" id="genderSeg" role="group" aria-labelledby="genderLabel"></div>
+  </div>
+
+  <section class="card" aria-labelledby="resTitle">
+    <div class="card-head">
+      <h2 id="resTitle">プロンプト</h2>
+      <span class="who" id="who"></span>
+    </div>
+    <p class="prompt" id="prompt"></p>
+    <div class="actions">
+      <button class="btn primary" id="copyBtn" type="button">コピー</button>
+      <span class="copied" id="copied" role="status" aria-live="polite"></span>
+    </div>
+    <details>
+      <summary>ネガティブプロンプト</summary>
+      <p class="prompt" id="neg"></p>
+      <div class="actions">
+        <button class="btn" id="copyNeg" type="button">ネガティブをコピー</button>
+        <span class="copied" id="copiedNeg" role="status" aria-live="polite"></span>
+      </div>
+    </details>
+  </section>
+
+  <button class="btn primary big" id="gacha" type="button">ガチャを回す</button>
+
+  <div class="opts">
+    <div class="opt">
+      <div><b>立ち絵モード</b><small>ポーズと背景を使わず、立ち絵用のタグを末尾に付けます</small></div>
+      <button class="switch" id="standingSw" type="button" aria-pressed="false">OFF</button>
+    </div>
+    <div class="opt">
+      <div><b>品質タグ</b><small>先頭に masterpiece, best quality を付けます</small></div>
+      <button class="switch" id="qualitySw" type="button" aria-pressed="false">OFF</button>
+    </div>
+  </div>
+
+  <div>
+    <p class="field-label">項目ごとの調整(固定=振り直しても変えない、ON/OFF=任意項目を使うか)</p>
+    <ul class="rows" id="rows"></ul>
+  </div>
+  <p class="foot">任意項目の「なし」は、他の単語と同じ確率で出ます。常に使いたくない項目はOFFにしてください。</p>
+
+  </div>
+
+  <section id="teaser" aria-labelledby="teaserTitle">
+    <h2 class="sec-title" id="teaserTitle">キャラクターから作るメーカー</h2>
+    <p class="sec-lead">画像とプロフィールを、指示文と一緒にChatGPTへ送るだけで、設定とプロンプトができます。</p>
+    <div class="cards" id="teaserCards"></div>
+    <p style="margin-top:10px"><a class="link" href="#guide">使い方を見る</a></p>
+  </section>
+
+  <div id="view" class="page hide"></div>
+
+  <footer class="site-foot">
+    プロンプトは、このページの中だけで作られます。入力した内容や画像が、このサイトに送られることはありません。
+  </footer>
+</div>
+
+<script>
+/* ---------- データ: [日本語, タグ] ---------- */
+const NONE = ["なし", null];
+const DATA = {
+  hair: { label: "髪型", req: true,
+    c: [["ショート","short hair"],["ミディアム","medium hair"],["ロング","long hair"],["ウェーブ","wavy hair"],["三つ編み","braid"],["ハーフアップ","half updo"],["外ハネ","flipped hair"],["アシンメトリー","asymmetrical hair"],["ポニーテール","ponytail"]],
+    f: [["ツインテール","twintails"],["サイドテール","side ponytail"],["お団子","hair bun"],["ツインお団子","double bun"],["姫カット","hime cut"],["縦ロール","drill hair"],["ふんわりボブ","fluffy bob"],["ぱっつん前髪","blunt bangs"],["編み込みハーフアップ","braided half updo"]],
+    m: [["ウルフカット","wolf cut"],["無造作ヘア","messy hair"],["センター分け","center part"],["オールバック","slicked back hair"],["ツーブロック","undercut"],["マッシュ","bowl cut"],["アップバング","swept up bangs"],["レイヤーショート","layered short hair"],["低い位置の結び髪","low ponytail"],["ロングウルフ","long wolf cut"]] },
+  hairColor: { label: "髪色", req: true,
+    c: [["黒","black hair"],["茶","brown hair"],["金","blonde hair"],["銀","silver hair"],["白","white hair"],["ピンク","pink hair"],["青","blue hair"],["水色","light blue hair"],["紫","purple hair"],["赤","red hair"],["緑","green hair"],["オレンジ","orange hair"],["グラデーション","gradient hair"],["二色","two-tone hair"],["虹色","rainbow hair"]] },
+  eyes: { label: "目の色", req: true,
+    c: [["赤","red eyes"],["青","blue eyes"],["水色","aqua eyes"],["緑","green eyes"],["黄","yellow eyes"],["金","golden eyes"],["紫","purple eyes"],["ピンク","pink eyes"],["茶","brown eyes"],["グレー","gray eyes"]] },
+  top: { label: "トップス", req: true,
+    c: [["ケープ付きジャケット","capelet jacket"],["ショートジャケット","cropped jacket"],["ベスト","vest"],["ハイネックトップス","high neck top"],["セーラートップス","sailor top"],["パフスリーブトップス","puff sleeve top"],["レースアップトップス","lace-up top"],["軍服風ジャケット","military jacket"]],
+    f: [["フリルブラウス","frilled blouse"],["リボンブラウス","ribbon blouse"],["オフショルダー","off-shoulder top"],["コルセット","corset"],["ビスチェ","bustier top"],["ペプラムトップス","peplum top"],["ショートボレロ","cropped bolero"],["セーラーブラウス","sailor blouse"],["レーストップス","lace top"],["ハートネックトップス","heart-shaped neckline top"]],
+    m: [["王子様風ジャケット","prince jacket"],["ダブルジャケット","double-breasted jacket"],["詰襟ジャケット","stand collar jacket"],["燕尾ジャケット","tailcoat"],["ウエストコート","waistcoat"],["ロングコート","long coat"],["フリルシャツ","ruffled shirt"],["テーラードジャケット","tailored jacket"],["ショートマント","short cape"]] },
+  bottom: { label: "ボトムス", req: true,
+    c: [["ショートパンツ","shorts"],["ハーフパンツ","knee-length shorts"],["ワイドパンツ","wide-leg pants"],["スリムパンツ","slim pants"],["テーパードパンツ","tapered pants"],["サルエルパンツ","harem pants"],["ベルト付きパンツ","belted pants"],["レギンス","leggings"]],
+    f: [["フリルスカート","frilled skirt"],["プリーツスカート","pleated skirt"],["ミニスカート","miniskirt"],["フレアスカート","flared skirt"],["ティアードスカート","tiered skirt"],["バルーンスカート","balloon skirt"],["チュールスカート","tulle skirt"],["キュロット","culottes"],["オーバースカート","overskirt"],["アシンメトリースカート","asymmetrical skirt"]],
+    m: [["ブリーチズ","breeches"],["ジョッパーズ","jodhpurs"],["ボリュームパンツ","puffy pants"],["サスペンダー付きパンツ","suspender pants"],["ベルト付きショートパンツ","belted shorts"],["サイドラインパンツ","side stripe pants"],["アシンメトリーパンツ","asymmetrical pants"],["レイヤードショーツ","layered shorts"],["装飾付きロングパンツ","embellished long pants"]] },
+  shoes: { label: "シューズ", req: true,
+    c: [["ショートブーツ","ankle boots"],["ロングブーツ","knee-high boots"],["レースアップブーツ","lace-up boots"],["ストラップシューズ","strap shoes"],["ローファー","loafers"],["スニーカー","sneakers"],["厚底シューズ","platform shoes"],["ウィングブーツ","winged boots"]],
+    f: [["リボンパンプス","ribbon pumps"],["メリージェーン","mary janes"],["ハイヒール","high heels"],["バレエシューズ","ballet shoes"],["ジュエルパンプス","jeweled pumps"],["アンクルストラップヒール","ankle strap heels"],["フリル付きブーツ","frilled boots"],["厚底ブーツ","platform boots"]],
+    m: [["編み上げショートブーツ","lace-up ankle boots"],["ライディングブーツ","riding boots"],["ジョッパーブーツ","jodhpur boots"],["チェルシーブーツ","chelsea boots"],["ミリタリーブーツ","combat boots"],["ドレスシューズ","dress shoes"],["ウィングチップ","wingtip shoes"],["ハイカットスニーカー","high-top sneakers"]] },
+  socks: { label: "ソックス", req: false,
+    c: [["ハイソックス","knee socks"],["ニーソックス","thigh highs"],["アンクルソックス","ankle socks"],["タイツ","tights"]],
+    f: [["レースソックス","lace socks"],["リボン付きソックス","ribbon socks"],["オーバーニー","over-knee socks"],["ストライプニーソ","striped thigh highs"]],
+    m: [["ストライプソックス","striped socks"],["ロングソックス","long socks"],["ガーター付きソックス","sock garters"]] },
+  gloves: { label: "手袋", req: false,
+    c: [["白手袋","white gloves"],["黒手袋","black gloves"],["ロング手袋","long gloves"],["指なし手袋","fingerless gloves"],["レース手袋","lace gloves"],["革手袋","leather gloves"],["宝石付き手袋","jeweled gloves"],["ミトン","mittens"]] },
+  sleeve: { label: "袖の装飾", req: false,
+    c: [["付け袖","detached sleeves"],["カフス","cuffs"],["アームバンド","armband"],["ブレイサー","bracers"]],
+    f: [["ベルスリーブ","bell sleeves"],["フリル袖口","frilled cuffs"],["リボン付き袖","ribbon sleeves"],["レース袖","lace sleeves"]],
+    m: [["ロールアップ袖","rolled-up sleeves"],["ベルト付き袖","belted sleeves"],["装飾カフス","ornate cuffs"]] },
+  hairAcc: { label: "ヘアアクセサリー", req: false,
+    c: [["ヘアリボン","hair ribbon"],["ヘアピン","hairpin"],["ヘアクリップ","hair clip"],["カチューシャ","headband"],["花の髪飾り","hair flower"],["羽の髪飾り","hair feather"],["サークレット","circlet"],["ミニハット","mini top hat"]],
+    f: [["大きなリボン","big bow"],["レースカチューシャ","lace headband"],["ティアラ","tiara"],["花冠","flower crown"],["ベール","veil"]],
+    m: [["ヘアカフ","hair cuff"],["ヘアリング","hair ring"],["タッセル飾り","tassel hair ornament"]] },
+  acc: { label: "小物", req: false,
+    c: [["マント","cape"],["チョーカー","choker"],["ブローチ","brooch"],["ボウタイ","bow tie"],["スカーフ","scarf"],["イヤリング","earrings"],["イヤーカフ","ear cuff"],["魔女帽子","witch hat"],["ベルトポーチ","belt pouch"],["翼","wings"],["天使の輪","halo"],["クリスタルペンダント","crystal pendant"],["懐中時計チェーン","pocket watch chain"]] },
+  motif: { label: "モチーフ", req: true,
+    c: [["星","star motif"],["月","moon motif"],["太陽","sun motif"],["花","flower motif"],["桜","cherry blossom motif"],["蝶","butterfly motif"],["羽","feather motif"],["宝石","jewel motif"],["雪の結晶","snowflake motif"],["雷","lightning motif"],["炎","flame motif"],["水","water motif"],["風","wind motif"],["ハート","heart motif"],["時計","clock motif"],["鍵","key motif"],["王冠","crown motif"],["猫","cat motif"],["うさぎ","rabbit motif"],["薔薇","rose motif"],["星座","constellation motif"],["虹","rainbow motif"]] },
+  scheme: { label: "メインカラー", req: true,
+    c: [["ピンク×白","pink and white color scheme"],["水色×白","light blue and white color scheme"],["紫×黒","purple and black color scheme"],["赤×金","red and gold color scheme"],["青×銀","blue and silver color scheme"],["緑×白","green and white color scheme"],["黒×金","black and gold color scheme"],["白×金","white and gold color scheme"],["オレンジ×黄","orange and yellow color scheme"],["パステル","pastel colors"],["モノクロ","monochrome"],["虹色","rainbow colors"]] },
+  item: { label: "持ち物", req: false,
+    c: [["魔法のステッキ","holding magic wand"],["杖","holding staff"],["剣","holding sword"],["魔導書","holding magic book"],["宝石の杖","holding jeweled staff"],["弓","holding bow"],["手鏡","holding hand mirror"],["ランタン","holding lantern"],["ハープ","holding harp"],["傘","holding umbrella"],["ブーケ","holding bouquet"],["水晶玉","holding crystal ball"],["ハート型コンパクト","holding heart compact"],["笛","holding flute"],["タロットカード","holding tarot cards"]] },
+  pose: { label: "ポーズ", req: false, standingOff: true,
+    c: [["立ち","standing"],["ダイナミックなポーズ","dynamic pose"],["魔法を唱える","casting spell"],["ジャンプ","jumping"],["振り返り","looking back"],["腕を広げる","arms outstretched"],["胸に手を当てる","hand on chest"],["浮遊","floating"],["ひざまずく","kneeling"],["座る","sitting"]] },
+  bg: { label: "背景", req: false, standingOff: true,
+    c: [["星空","starry sky"],["月夜","moonlit night"],["夕焼け空","sunset sky"],["花畑","flower field"],["桜","cherry blossoms"],["廃城","ruined castle"],["魔法陣","magic circle"],["森","forest"],["街並み","city skyline"],["雪原","snowy field"],["海辺","ocean shore"],["時計塔","clock tower"],["光の粒","glowing particles"],["ステンドグラス","stained glass"]] }
+};
+const ORDER = ["hair","hairColor","eyes","top","bottom","shoes","socks","gloves","sleeve","hairAcc","acc","motif","scheme","item","pose","bg"];
+const FULL_ONLY = ["hair","hairColor","eyes","pose","bg"];
+const NEGATIVE = "lowres, bad anatomy, bad hands, text, watermark, worst quality, blurry";
+const STANDING_TAGS = "standing, full body, simple background, white background";
+const QUALITY_TAGS = "masterpiece, best quality";
+
+/* ---------- 状態 ---------- */
+const state = {
+  mode: "full",                 // full | outfit
+  gender: { full: "auto", outfit: "f" },   // full: f/m/auto, outfit: f/m/u
+  resolved: "f",                // 全体モードで実際に使う性別
+  standing: false,
+  quality: false,
+  enabled: {},                  // 任意項目のON/OFF
+  locked: {},
+  values: {}
+};
+ORDER.forEach(k => { state.enabled[k] = true; });
+
+/* ---------- ロジック ---------- */
+const $ = id => document.getElementById(id);
+const inScope = k => state.mode === "full" || !FULL_ONLY.includes(k);
+const scopeKeys = () => ORDER.filter(inScope);
+const direction = () => state.resolved;
+function syncResolved() {
+  const g = state.gender[state.mode];
+  if (g === "auto") { if (state.resolved !== "f" && state.resolved !== "m") state.resolved = Math.random() < 0.5 ? "f" : "m"; }
+  else state.resolved = g;
+}
+
+function poolFor(k) {
+  const d = DATA[k], dir = direction();
+  let list = d.c.slice();
+  if (dir === "f" && d.f) list = list.concat(d.f);
+  if (dir === "m" && d.m) list = list.concat(d.m);
+  if (!d.req) list.push(NONE);
+  return list;
+}
+const pick = list => list[Math.floor(Math.random() * list.length)];
+function valid(k) {
+  const v = state.values[k];
+  if (!v) return false;
+  return poolFor(k).some(x => x[1] === v[1]);
+}
+function rollKey(k) { state.values[k] = pick(poolFor(k)); }
+function fix() {
+  scopeKeys().forEach(k => { if (!valid(k)) rollKey(k); });
+}
+function rollAll() {
+  if (state.gender[state.mode] === "auto") state.resolved = Math.random() < 0.5 ? "f" : "m";
+  scopeKeys().forEach(k => {
+    if (state.locked[k] && valid(k)) return;
+    rollKey(k);
+  });
+}
+function isActive(k) {
+  if (DATA[k].standingOff && state.standing) return false;
+  if (!DATA[k].req && !state.enabled[k]) return false;
+  return true;
+}
+function buildPrompt() {
+  const parts = [];
+  if (state.quality) parts.push(QUALITY_TAGS);
+  if (state.mode === "full") parts.push(state.resolved === "f" ? "1girl, magical girl" : "1boy, magical boy");
+  scopeKeys().forEach(k => {
+    if (!isActive(k)) return;
+    const v = state.values[k];
+    if (v && v[1]) parts.push(v[1]);
+  });
+  if (state.mode === "full" && state.standing) parts.push(STANDING_TAGS);
+  return parts.join(", ");
+}
+
+/* ---------- 描画 ---------- */
+const MODES = [["full","キャラクター全体"],["outfit","衣装"]];
+const GENDERS = {
+  full: [["f","女の子"],["m","男の子"],["auto","おまかせ"]],
+  outfit: [["f","女の子向け"],["m","男の子向け"],["auto","おまかせ"]]
+};
+function seg(el, items, current, onPick) {
+  el.innerHTML = "";
+  items.forEach(([val, text]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text;
+    b.setAttribute("aria-pressed", String(val === current));
+    b.addEventListener("click", () => onPick(val));
+    el.appendChild(b);
+  });
+}
+function renderControls() {
+  seg($("modeSeg"), MODES, state.mode, v => {
+    state.mode = v; syncResolved(); fix(); render();
+  });
+  $("genderLabel").textContent = state.mode === "full" ? "性別" : "衣装の方向性";
+  seg($("genderSeg"), GENDERS[state.mode], state.gender[state.mode], v => {
+    state.gender[state.mode] = v;
+    if (v === "auto") state.resolved = Math.random() < 0.5 ? "f" : "m";
+    else state.resolved = v;
+    fix(); render();
+  });
+  const sw = (id, on) => { const e = $(id); e.setAttribute("aria-pressed", String(on)); e.textContent = on ? "ON" : "OFF"; };
+  sw("standingSw", state.standing);
+  sw("qualitySw", state.quality);
+  $("standingSw").closest(".opt").style.display = state.mode === "full" ? "" : "none";
+}
+function renderResult() {
+  $("prompt").textContent = buildPrompt();
+  $("neg").textContent = NEGATIVE;
+  const who = $("who");
+  if (state.mode === "full") who.textContent = state.resolved === "f" ? "今回:女の子" : "今回:男の子";
+  else who.textContent = state.resolved === "f" ? "今回:女の子向け" : "今回:男の子向け";
+}
+function renderRows() {
+  const ul = $("rows");
+  ul.innerHTML = "";
+  scopeKeys().forEach(k => {
+    const d = DATA[k], v = state.values[k] || NONE;
+    const standingBlock = d.standingOff && state.standing;
+    const off = standingBlock || (!d.req && !state.enabled[k]);
+    const li = document.createElement("li");
+    li.className = "row" + (state.locked[k] ? " locked" : "") + (off ? " off" : "");
+    let valText = v[0], tagText = v[1] || "";
+    if (standingBlock) { valText = "立ち絵モード中は使いません"; tagText = ""; }
+    else if (off) { valText = "OFF"; tagText = ""; }
+    li.innerHTML =
+      '<div class="info"><span class="cat"></span><span class="val"></span><code class="tag"></code></div>' +
+      '<div class="acts"></div>';
+    li.querySelector(".cat").textContent = d.label;
+    li.querySelector(".val").textContent = valText;
+    li.querySelector(".tag").textContent = tagText;
+    const acts = li.querySelector(".acts");
+    if (!d.req) {
+      const t = document.createElement("button");
+      t.type = "button"; t.className = "mini on";
+      t.dataset.act = "toggle"; t.dataset.key = k;
+      t.setAttribute("aria-pressed", String(state.enabled[k]));
+      t.setAttribute("aria-label", d.label + "を使う");
+      t.textContent = state.enabled[k] ? "ON" : "OFF";
+      t.disabled = standingBlock;
+      acts.appendChild(t);
+    }
+    const r = document.createElement("button");
+    r.type = "button"; r.className = "mini"; r.dataset.act = "reroll"; r.dataset.key = k;
+    r.setAttribute("aria-label", d.label + "を振り直す");
+    r.textContent = "↻"; r.disabled = off || !!state.locked[k];
+    acts.appendChild(r);
+    const l = document.createElement("button");
+    l.type = "button"; l.className = "mini"; l.dataset.act = "lock"; l.dataset.key = k;
+    l.setAttribute("aria-pressed", String(!!state.locked[k]));
+    l.setAttribute("aria-label", d.label + "を固定する");
+    l.textContent = "固定"; l.disabled = off;
+    acts.appendChild(l);
+    ul.appendChild(li);
+  });
+}
+function render() { renderControls(); renderResult(); renderRows(); }
+
+/* ---------- コピー ---------- */
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch (e2) { return false; }
+  }
+}
+function wireCopy(btnId, msgId, getText) {
+  $(btnId).addEventListener("click", async () => {
+    const ok = await copyText(getText());
+    const m = $(msgId);
+    m.textContent = ok ? "コピーしました" : "コピーできませんでした。文字をタップして選択してください";
+    setTimeout(() => { m.textContent = ""; }, 2500);
+  });
+}
+wireCopy("copyBtn", "copied", () => buildPrompt());
+wireCopy("copyNeg", "copiedNeg", () => NEGATIVE);
+
+/* ---------- イベント ---------- */
+$("gacha").addEventListener("click", () => { rollAll(); render(); });
+$("standingSw").addEventListener("click", () => { state.standing = !state.standing; render(); });
+$("qualitySw").addEventListener("click", () => { state.quality = !state.quality; render(); });
+$("rows").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]");
+  if (!b || b.disabled) return;
+  const k = b.dataset.key, act = b.dataset.act;
+  if (act === "lock") state.locked[k] = !state.locked[k];
+  if (act === "toggle") state.enabled[k] = !state.enabled[k];
+  if (act === "reroll") rollKey(k);
+  render();
+});
+
+
+
+/* ---------- メーカー一覧 ---------- */
+const MAKERS = [
+  { id: "sheet", title: "キャラクター分析シート", badge: "最初におすすめ",
+    tagline: "画像とプロフィールから、外見と個性を整理したシートを作ります。ほかのメーカーに貼って使えます。",
+    file: "texts/sheet.txt",
+    send: "キャラクターの画像と、プロフィール(自由形式、書かなくても可)",
+    get: "外見と個性をまとめた分析シート(コピー用)",
+    tip: "出てきたシートは、コードブロックのコピーボタンでコピーできます。ほかのメーカーの最初に貼ると、毎回画像を付け直さなくて済みます。" },
+  { id: "mg", title: "魔法少女・魔法少年メーカー",
+    tagline: "変身後の姿を、属性・モチーフ・衣装・武器・魔法まで含めて設計します。",
+    file: "texts/mg.txt",
+    send: "キャラクターの画像(または分析シート)、プロフィール、外見の方針(元の外見を維持するか、自由にアレンジするか)",
+    get: "変身コンセプト、魔法・装備、外見・衣装デザイン、画像生成用のタグ形式プロンプト",
+    tip: "完成資料(完成イラストや英語プロンプト)を残しておくと、変身アイテム、ステッキ、ライバル、闇堕ち、シンボルのメーカーに貼って、設定を引き継げます。" },
+  { id: "item", title: "変身アイテムメーカー",
+    tagline: "キャラクターが変身に使いそうな、専用のアイテムをデザインします。",
+    file: "texts/item.txt",
+    send: "キャラクターの画像(または分析シート)、プロフィール、アイテムの希望(おまかせ可)",
+    get: "アイテム名、デザイン説明、変身の使い方、画像生成用のタグ形式プロンプト(アイテムのみ)",
+    tip: "魔法少女・魔法少年メーカーの完成資料(画像や英語プロンプト)を一緒に貼ると、属性や配色がそろいます。" },
+  { id: "wand", title: "魔法のステッキメーカー",
+    tagline: "キャラクター専用のステッキ(杖・剣・弓なども可)をデザインします。",
+    file: "texts/wand.txt",
+    send: "キャラクターの画像(または分析シート)、プロフィール、武器の種類や雰囲気の希望(おまかせ可)",
+    get: "ステッキ名、デザイン説明、魔法の使い方、画像生成用のタグ形式プロンプト(武器のみ)",
+    tip: "魔法少女・魔法少年メーカーの完成資料(画像や英語プロンプト)を一緒に貼ると、武器のデザインがそろいます。" },
+  { id: "mascot", title: "パートナーマスコットメーカー",
+    tagline: "キャラクターのパートナーになる、マスコット(妖精など)を作ります。",
+    file: "texts/mascot.txt",
+    send: "キャラクターの画像(または分析シート)、プロフィール、マスコットの希望(おまかせ可)",
+    get: "名前・性格・口調・役割、外見デザイン、画像生成用のタグ形式プロンプト(マスコットのみ)",
+    tip: "元キャラクターと共通する色やアクセサリーが入るので、並べるとパートナーらしく見えます。" },
+  { id: "rival", title: "ライバルメーカー",
+    tagline: "キャラクターと対になる、ライバル(敵)を作ります。",
+    file: "texts/rival.txt",
+    send: "キャラクターの画像(または分析シート)、プロフィール、ライバルの希望(性別、関係性など。おまかせ可)",
+    get: "基本設定、対立の理由、魔法・武器、外見デザイン、画像生成用のタグ形式プロンプト(ライバルのみ)",
+    tip: "完全な悪役にするか、事情のあるタイプにするかも、希望として書けます。" },
+  { id: "dark", title: "闇堕ちメーカー",
+    tagline: "もしキャラクターが闇堕ちしたら、という姿をデザインします。",
+    file: "texts/dark.txt",
+    send: "キャラクターの画像(または分析シート)、プロフィール、闇堕ちの方向性(冷たい/狂気/悲しみなど。おまかせ可)",
+    get: "闇堕ちの設定、外見の変化(残す部分・変える部分)、画像生成用のタグ形式プロンプト",
+    tip: "魔法少女・魔法少年メーカーの完成資料(画像や英語プロンプト)を貼ると、変身後の姿を基準に闇堕ちさせられます。" },
+  { id: "symbol", title: "シンボルメーカー",
+    tagline: "キャラクターを象徴する、魔法少女・魔法少年らしい紋章をデザインします。",
+    file: "texts/symbol.txt",
+    send: "キャラクターの画像(または分析シート)、プロフィール、シンボルの希望(モチーフ、形など)、仕上げ(カラーか線画か。線画なら線の色)",
+    get: "シンボルの意味・由来、デザイン説明、画像生成用のタグ形式プロンプト(カラーまたは線画、文字なし)",
+    tip: "変身アイテムの刻印や、髪飾りなどに使う想定でも作れます。" }
+];
+const byId = id => MAKERS.find(m => m.id === id);
+const cardHTML = m =>
+  '<a class="mcard" href="#maker-' + m.id + '"><span class="mname">' + m.title + '</span>' +
+  (m.badge ? '<span class="badge">' + m.badge + '</span>' : '') +
+  '<span class="mdesc">' + m.tagline + '</span></a>';
+
+const CHATGPT = '<a class="link" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>';
+const PIXAI = '<a class="link" href="https://pixai.art/" target="_blank" rel="noopener">PixAI</a>';
+
+/* ---------- ページ ---------- */
+function viewMakers() {
+  return '<h1>メーカー</h1>' +
+    '<p>キャラクターの画像とプロフィールをもとに、設定とプロンプトを作ります。まずは「キャラクター分析シート」から始めるのがおすすめです。</p>' +
+    '<div class="cards">' + MAKERS.map(cardHTML).join("") + '</div>';
+}
+function viewGuide() {
+  return '<h1>使い方</h1>' +
+    '<h2>ジェネレーターで遊ぶ</h2>' +
+    '<ol class="steps">' +
+    '<li><span>トップの「ガチャを回す」を押すと、髪型や衣装などがランダムに決まります。</span></li>' +
+    '<li><span>気に入った項目は「固定」、使わない項目は「OFF」にして、もう一度回します。</span></li>' +
+    '<li><span>「コピー」を押して、' + PIXAI + 'などの画像生成サイトのプロンプト欄に貼り付けます。</span></li>' +
+    '</ol>' +
+    '<p>「衣装」モードにすると、髪や瞳を除いた衣装だけが出ます。自作キャラクターに着せる衣装を探すときに使えます。立ち絵モードをONにすると、ポーズと背景を使わず、立ち絵用のタグが付きます。</p>' +
+    '<h2>メーカーで作り込む</h2>' +
+    '<ol class="steps">' +
+    '<li><span>メーカーのページで、指示文をコピーします。</span></li>' +
+    '<li><span>' + CHATGPT + 'の新しいチャットに貼り付けて、送信します。</span></li>' +
+    '<li><span>最初の案内文が出るので、キャラクターの画像とプロフィールを送ります。</span></li>' +
+    '<li><span>設定と、画像生成用のタグ形式プロンプトが、1回の返信で出てきます。</span></li>' +
+    '<li><span>気になる所は、そのままChatGPTに伝えると、直してもらえます。「イラストを描いて」と伝えると、ChatGPTでイラストも作れます。</span></li>' +
+    '</ol>' +
+    '<h2>おすすめの順番</h2>' +
+    '<ol class="steps">' +
+    '<li><span>キャラクター分析シートで、キャラクターの外見と個性を整理します。</span></li>' +
+    '<li><span>分析シートを貼って、魔法少女・魔法少年メーカーで変身後の姿を作ります。</span></li>' +
+    '<li><span>完成資料(イラストや英語プロンプト)を貼って、変身アイテム、ステッキ、マスコット、ライバル、闇堕ち、シンボルを、好きなだけ作ります。</span></li>' +
+    '</ol>' +
+    '<p class="note">画像を送れない場合は、プロフィールの文章や分析シートだけでも作れます。</p>';
+}
+const FAQ = [
+  ["このサイトにAIは使われていますか?", "いいえ。ジェネレーターは、ブラウザの中でランダムに単語を組み合わせているだけです。メーカーは、指示文を表示しているだけで、実際に作るのはChatGPTです。ChatGPTや画像生成サイトの料金・利用条件は、それぞれのサービスに従います。"],
+  ["画像や入力した内容は、どこに送られますか?", "このサイトには送られません。メーカーでChatGPTに送った画像やプロフィールは、ChatGPTに送られます。取り扱いは、ChatGPTの利用規約とプライバシーに関する案内で確認してください。"],
+  ["どんなキャラクターで使えますか?", "自分で作ったキャラクターや、自分自身を想定しています。既存の作品のキャラクターや、他の人のキャラクターは、権利や利用条件に注意してください。実在の人物の写真を使うことはおすすめしません。"],
+  ["結果が毎回変わります。", "AIの出力は、同じ入力でも毎回変わります。気に入るまでやり直したり、ChatGPTに「ここだけ直して」と伝えたりしてください。ジェネレーターは「固定」を使うと、気に入った項目を残したまま回せます。"],
+  ["プロンプトが思った絵にならないときは?", "画像生成サイトやモデルによって、タグの効き方は違います。タグを数個減らす、順番を入れ替える、気に入った画風のタグを足す、などを試してください。画風や品質のタグは、あえて入れていません。"],
+  ["ネガティブプロンプトとは何ですか?", "「出てほしくないもの」を指定する欄です。対応している画像生成サイトでは、そこに貼ってください。欄がないサービスでは、貼らなくて構いません。"],
+  ["文章形式のプロンプトも作れますか?", "今は、タグ形式のみです。文章で指定するサービスを使うときは、ChatGPTにタグを貼って、「自然な文章に言い換えて」と頼むと使えます。"]
+];
+function viewFaq() {
+  return '<h1>よくある質問</h1><div class="faq">' +
+    FAQ.map(q => '<details><summary>' + q[0] + '</summary><p>' + q[1] + '</p></details>').join("") + '</div>';
+}
+const textCache = {};
+async function loadText(m) {
+  if (textCache[m.id]) return textCache[m.id];
+  const res = await fetch(m.file);
+  if (!res.ok) throw new Error("load failed");
+  const t = await res.text();
+  textCache[m.id] = t;
+  return t;
+}
+function viewMaker(m) {
+  return '<p class="back"><a class="link" href="#makers">← メーカー一覧</a></p>' +
+    '<h1>' + m.title + '</h1>' +
+    '<p>' + m.tagline + '</p>' +
+    '<dl class="kv"><dt>送るもの</dt><dd>' + m.send + '</dd><dt>できるもの</dt><dd>' + m.get + '</dd></dl>' +
+    '<h2>使い方</h2>' +
+    '<ol class="steps">' +
+    '<li><span>下の「指示文をコピー」を押します。</span></li>' +
+    '<li><span>' + CHATGPT + 'の新しいチャットに貼り付けて、送信します。</span></li>' +
+    '<li><span>案内文が出たら、「送るもの」の内容を送ります。</span></li>' +
+    '<li><span>結果が出ます。気になる所は、そのままChatGPTに伝えて直してもらえます。</span></li>' +
+    '</ol>' +
+    '<p class="note">' + m.tip + '</p>' +
+    '<div class="actions"><button class="btn primary" id="copyInstr" type="button">指示文をコピー</button><span class="copied" id="copiedInstr" role="status" aria-live="polite"></span></div>' +
+    '<details><summary>指示文の中身を見る</summary><pre class="instr" id="instrText">読み込み中…</pre></details>';
+}
+async function wireMaker(m) {
+  const pre = $("instrText");
+  try { pre.textContent = await loadText(m); }
+  catch (e) { pre.textContent = "指示文を読み込めませんでした。ページを開き直してください。"; }
+  $("copyInstr").addEventListener("click", async () => {
+    let ok = false;
+    try { ok = await copyText(await loadText(m)); } catch (e) { ok = false; }
+    const msg = $("copiedInstr");
+    msg.textContent = ok ? "コピーしました" : "コピーできませんでした。「指示文の中身を見る」から選択してコピーしてください";
+    setTimeout(() => { msg.textContent = ""; }, 3000);
+  });
+}
+
+/* ---------- ルーター ---------- */
+function currentRoute() { return (location.hash || "#top").slice(1) || "top"; }
+function route() {
+  const r = currentRoute();
+  const isTop = r === "top";
+  $("gen").classList.toggle("hide", !isTop);
+  $("teaser").classList.toggle("hide", !isTop);
+  const view = $("view");
+  view.classList.toggle("hide", isTop);
+  let navKey = r;
+  if (!isTop) {
+    if (r === "makers") view.innerHTML = viewMakers();
+    else if (r === "guide") view.innerHTML = viewGuide();
+    else if (r === "faq") view.innerHTML = viewFaq();
+    else if (r.indexOf("maker-") === 0 && byId(r.slice(6))) {
+      const m = byId(r.slice(6));
+      view.innerHTML = viewMaker(m);
+      wireMaker(m);
+      navKey = "makers";
+    } else { location.hash = "#top"; return; }
+  }
+  document.querySelectorAll("#nav a").forEach(a => {
+    if (a.dataset.r === navKey) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  window.scrollTo(0, 0);
+}
+$("teaserCards").innerHTML = MAKERS.map(cardHTML).join("");
+window.addEventListener("hashchange", route);
+rollAll();
+render();
+route();
+</script>
+</body>
+</html>
