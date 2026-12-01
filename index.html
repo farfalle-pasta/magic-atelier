@@ -266,7 +266,7 @@ const DATA_MG = {
     m: [["王子様風ジャケット","prince jacket"],["ダブルジャケット","double-breasted jacket"],["詰襟ジャケット","stand collar jacket"],["燕尾ジャケット","tailcoat"],["ウエストコート","waistcoat"],["ロングコート","long coat"],["フリルシャツ","ruffled shirt"],["テーラードジャケット","tailored jacket"],["ショートマント","short cape"]] },
   bottom: { label: "ボトムス", req: true,
     c: [["ショートパンツ","shorts"],["ハーフパンツ","knee-length shorts"],["ワイドパンツ","wide-leg pants"],["スリムパンツ","slim pants"],["テーパードパンツ","tapered pants"],["サルエルパンツ","harem pants"],["ベルト付きパンツ","belted pants"],["レギンス","leggings"]],
-    f: [["フリルスカート","frilled skirt"],["プリーツスカート","pleated skirt"],["ミニスカート","miniskirt"],["フレアスカート","flared skirt"],["ティアードスカート","tiered skirt"],["バルーンスカート","balloon skirt"],["チュールスカート","tulle skirt"],["キュロット","culottes"],["オーバースカート","overskirt"],["アシンメトリースカート","asymmetrical skirt"]],
+    f: [["フリルスカート","frilled skirt"],["プリーツスカート","pleated skirt"],["ミニスカート","miniskirt"],["フレアスカート","flared skirt"],["ティアードスカート","tiered skirt"],["バルーンスカート","balloon skirt"],["チュールスカート","tulle skirt"],["キュロット","culottes"],["オーバースカート","overskirt"],["アシンメトリースカート","asymmetrical skirt"],["フィッシュテールスカート","fishtail skirt"]],
     m: [["ブリーチズ","breeches"],["ジョッパーズ","jodhpurs"],["ボリュームパンツ","puffy pants"],["サスペンダー付きパンツ","suspender pants"],["ベルト付きショートパンツ","belted shorts"],["サイドラインパンツ","side stripe pants"],["アシンメトリーパンツ","asymmetrical pants"],["レイヤードショーツ","layered shorts"],["装飾付きロングパンツ","embellished long pants"]] },
   shoes: { label: "シューズ", req: true,
     c: [["ショートブーツ","ankle boots"],["ロングブーツ","knee-high boots"],["レースアップブーツ","lace-up boots"],["ストラップシューズ","strap shoes"],["ローファー","loafers"],["スニーカー","sneakers"],["厚底シューズ","platform shoes"],["ウィングブーツ","winged boots"]],
@@ -318,7 +318,7 @@ const DATA_PR = {
   bottom: { label: "ボトムス", req: true, only: "m",
     m: [["テーラードトラウザーズ","tailored trousers"],["白いブリーチズ","white breeches"],["乗馬用ブリーチズ","riding breeches"],["サイドライン入りスリムパンツ","slim trousers with side stripe"],["プリーツトラウザーズ","pleated trousers"],["ワイドトラウザーズ","wide-leg trousers"],["ブリーチズ+ストッキング","knee-length breeches with stockings"],["ショートパンツ+ニーソックス","short pants with knee socks"]] },
   skirt: { label: "スカートの特徴", req: false, only: "f",
-    f: [["重ねチュールのスカート","layered tulle skirt"],["フリルのスカート","ruffled skirt"],["プリーツスカート","pleated skirt"],["シフォンのふんわりスカート","flowing chiffon skirt"],["シアーなオーバーレイスカート","sheer overlay skirt"],["レース裾のスカート","lace trim skirt"],["刺繍入りスカート","embroidered skirt"],["サッシュ付きサテンスカート","satin skirt with sash"]] },
+    f: [["重ねチュールのスカート","layered tulle skirt"],["フリルのスカート","ruffled skirt"],["プリーツスカート","pleated skirt"],["シフォンのふんわりスカート","flowing chiffon skirt"],["シアーなオーバーレイスカート","sheer overlay skirt"],["レース裾のスカート","lace trim skirt"],["刺繍入りスカート","embroidered skirt"],["サッシュ付きサテンスカート","satin skirt with sash"],["フィッシュテールスカート","fishtail skirt"]] },
   neckline: { label: "ネックライン", req: true, only: "f",
     f: [["ハートネック","sweetheart neckline"],["スクエアネック","square neckline"],["ラウンドネック","round neckline"],["Vネック","V-neck"],["ボートネック","boat neck"],["オフショルダー","off-shoulder"],["ホルターネック","halter neck"],["ハイカラー","high collar"],["レースカラー","lace collar"],["フリルカラー","ruffled collar"]] },
   sleeve: { label: "袖", req: true, only: "f",
@@ -625,7 +625,7 @@ const PIXAI = '<a class="link" href="https://pixai.art/" target="_blank" rel="no
 /* ---------- ページ ---------- */
 function viewAbout() {
   return '<h1>このサイトについて</h1>' +
-    '<p>魔法のアトリエは、魔法少女やプリンセスなど、いろいろなキャラクターを作って遊ぶための道具を集めたサイトです。コピーしたプロンプトや指示文をPixAIやChatGPTなどに渡すと、イラストや設定を作ってもらえます。</p>' +
+    '<p>魔法のアトリエは、魔法少女やプリンセスなど、いろいろなキャラクターを作って遊ぶための道具を集めたサイトです。作ったプロンプトや設定を、画像生成サイトやChatGPTに渡して、イラストや設定を作ってもらいます。</p>' +
     '<h2>2つの遊び方</h2>' +
     '<div class="cards">' +
     '<a class="mcard" href="#generator"><span class="mname">ジェネレーター</span><span class="mdesc">ボタンを押すだけで、髪型や衣装などをランダムに組み合わせて、画像生成AI用のタグ形式プロンプトを作ります。</span></a>' +
@@ -644,7 +644,7 @@ function viewAbout() {
 function viewMakers() {
   return '<h1>メーカー</h1>' +
     '<p>キャラクターの画像とプロフィールをもとに、設定とプロンプトを作ります。まずは「キャラクター分析シート」から始めるのがおすすめです。</p>' +
-    '<p class="note">変身アイテム、魔法のステッキ、パートナーマスコット、ライバル、闇堕ち、シンボルの6つは、魔法少女・魔法少年メーカーの完成資料と組み合わせて使えます。</p>' +
+    '<p class="note">変身アイテム、魔法のステッキ、パートナーマスコット、ライバル、闇堕ち、シンボルの6つは、魔法少女・魔法少年メーカーの完成資料と組み合わせて使います。</p>' +
     '<div class="cards">' + MAKERS.map(cardHTML).join("") + '</div>';
 }
 function viewGuide() {
